@@ -1,0 +1,44 @@
+_schema-version: '1.0'
+
+# your Docker Hub account (host/org)
+repository: docker.io/sriniv7654
+tag: latest   # fallback
+
+before-all:
+  - npx cds build --production
+  - mkdir -p app/html5-deployer/resources
+  - npm i --prefix app/admin-books
+  - npm run build --prefix app/admin-books
+  - cp -f app/admin-books/dist/admin-books.zip app/html5-deployer/resources/admin-books.zip
+  - npm i --prefix app/browse
+  - npm run build --prefix app/browse
+  - cp -f app/browse/dist/browse.zip app/html5-deployer/resources/browse.zip
+
+modules:
+  - name: bookshopapp-srv
+    image:
+      repository: capmrepo           # <— force single repo
+      tag: latest-srv
+    build-parameters:
+      buildpack: { type: nodejs, builder: builder-jammy-base, path: gen/srv, env: { BP_NODE_RUN_SCRIPTS: "" } }
+
+  - name: bookshopapp-hana-deployer
+    image:
+      repository: capmrepo
+      tag: latest-hana-deployer
+    build-parameters:
+      buildpack: { type: nodejs, builder: builder-jammy-base, path: gen/db, env: { BP_NODE_RUN_SCRIPTS: "" } }
+
+  - name: bookshopapp-approuter
+    image:
+      repository: capmrepo
+      tag: latest-approuter
+    build-parameters:
+      buildpack: { type: nodejs, builder: builder-jammy-base, path: app/router, env: { BP_NODE_RUN_SCRIPTS: "" } }
+
+  - name: bookshopapp-html5-deployer
+    image:
+      repository: capmrepo
+      tag: latest-html5-deployer
+    build-parameters:
+      buildpack: { type: nodejs, builder: builder-jammy-base, path: app/html5-deployer, env: { BP_NODE_RUN_SCRIPTS: "" } }

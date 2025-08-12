@@ -1,0 +1,144 @@
+# yaml-language-server: $schema=./values.schema.json
+
+global:
+  domain: garden-kyma--c-663907f-external
+  imagePullSecret:
+    name: docker-registry
+  image:
+    registry: docker.io          # host only
+    tag: latest                  # fallback; components override below
+
+srv:
+  bindings:
+    auth:
+      serviceInstanceName: xsuaa
+    db:
+      serviceInstanceName: hana
+    destination:
+      serviceInstanceName: destination
+  image:
+    repository: sriniv7654/bookshopapp-srv
+    tag: latest
+  resources:
+    limits:
+      ephemeral-storage: 1G
+      memory: 500M
+    requests:
+      ephemeral-storage: 1G
+      cpu: 500m
+      memory: 500M
+  health:
+    liveness:
+      path: /health
+    readiness:
+      path: /health
+  networkSecurity:
+    allowNamespaceInternal: true
+
+approuter:
+  bindings:
+    auth:
+      serviceInstanceName: xsuaa
+    html5-apps-repo-runtime:
+      serviceInstanceName: html5-apps-repo-runtime
+  image:
+    repository: sriniv7654/bookshopapp-approuter
+    tag: latest
+  resources:
+    limits:
+      ephemeral-storage: 1G
+      memory: 500M
+    requests:
+      ephemeral-storage: 1G
+      cpu: 500m
+      memory: 500M
+  health:
+    liveness:
+      path: /
+    readiness:
+      path: /
+  envFrom:
+    - configMapRef:
+        name: "{{ .Release.Name }}-approuter-configmap"
+
+xsuaa:
+  serviceOfferingName: xsuaa
+  servicePlanName: application
+  parameters:
+    tenant-mode: dedicated
+    oauth2-configuration:
+      redirect-uris:
+        - https://*.{{ tpl .Values.global.domain . }}/**
+    xsappname: bookshopapp-{{ .Release.Namespace }}
+
+hana-deployer:
+  image:
+    repository: sriniv7654/bookshopapp-hana-deployer
+    tag: latest
+  bindings:
+    hana:
+      serviceInstanceName: hana
+  resources:
+    limits:
+      cpu: 2000m
+      memory: 1G
+    requests:
+      cpu: 1000m
+      memory: 1G
+
+hana:
+  serviceOfferingName: hana
+  servicePlanName: hdi-shared
+
+backendDestinations:
+  srv-api:
+    service: srv
+
+destination:
+  serviceOfferingName: destination
+  servicePlanName: lite
+  parameters:
+    version: 1.0.0
+    HTML5Runtime_enabled: true
+
+html5-apps-repo-host:
+  serviceOfferingName: html5-apps-repo
+  servicePlanName: app-host
+
+html5-apps-deployer:
+  env:
+    SAP_CLOUD_SERVICE: bookshopapp.service
+  image:
+    repository: sriniv7654/bookshopapp-html5-deployer
+    tag: latest
+  bindings:
+    xsuaa:
+      serviceInstanceName: xsuaa
+    destination:
+      serviceInstanceName: destination
+    html5-apps-repo:
+      serviceInstanceName: html5-apps-repo-host
+  resources:
+    limits:
+      cpu: 2000m
+      memory: 1G
+    requests:
+      cpu: 1000m
+      memory: 1G
+  envFrom:
+    - configMapRef:
+        name: "{{ .Release.Name }}-html5-apps-deployer-configmap"
+
+html5-apps-repo-runtime:
+  serviceOfferingName: html5-apps-repo
+  servicePlanName: app-runtime
+  parameters:
+    version: 1.0.0
+    HTML5Runtime_enabled: true
+    HTML5Runtime_deployer: true
+    HTML5Runtime_deployer-service-name: html5-apps-deployer
+    HTML5Runtime_deployer-service-plan: app-deployer
+    HTML5Runtime_deployer-service-instance-name: html5-apps-deployer
+    HTML5Runtime_deployer-service-binding-name: html5-apps-deployer-binding
+    HTML5Runtime_deployer-service-binding-parameters:
+      app-name: bookshopapp-html5-deployer
