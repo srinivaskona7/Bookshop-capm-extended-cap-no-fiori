@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=./values.schema.json
 
 global:
-  domain: garden-kyma--c-663907f-external
+  domain: c-663907f.kyma.ondemand.com
   imagePullSecret:
     name: docker-registry
   image:
@@ -68,7 +68,8 @@ xsuaa:
     tenant-mode: dedicated
     oauth2-configuration:
       redirect-uris:
-        - https://*.{{ tpl .Values.global.domain . }}/**
+        - https://bookshop-approuter-default.c-663907f.kyma.ondemand.com/**
+        - https://bookshop-approuter-default.c-663907f.kyma.ondemand.com/login/callback
     xsappname: bookshopapp-{{ .Release.Namespace }}
 
 hana-deployer:
@@ -132,13 +133,3 @@ html5-apps-deployer:
 html5-apps-repo-runtime:
   serviceOfferingName: html5-apps-repo
   servicePlanName: app-runtime
-  parameters:
-    version: 1.0.0
-    HTML5Runtime_enabled: true
-    HTML5Runtime_deployer: true
-    HTML5Runtime_deployer-service-name: html5-apps-deployer
-    HTML5Runtime_deployer-service-plan: app-deployer
-    HTML5Runtime_deployer-service-instance-name: html5-apps-deployer
-    HTML5Runtime_deployer-service-binding-name: html5-apps-deployer-binding
-    HTML5Runtime_deployer-service-binding-parameters:
-      app-name: bookshopapp-html5-deployer
